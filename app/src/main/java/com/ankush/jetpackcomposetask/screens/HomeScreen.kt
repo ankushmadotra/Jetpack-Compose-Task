@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,12 +17,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Search
@@ -35,8 +34,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -61,13 +63,13 @@ import com.ankush.jetpackcomposetask.models.AppointmentDetails
 import com.ankush.jetpackcomposetask.models.Category
 import com.ankush.jetpackcomposetask.models.DateItem
 import com.ankush.jetpackcomposetask.models.DoctorItem
+import com.google.accompanist.systemuicontroller.rememberSystemUiController
 import kotlin.math.floor
 
 
 @Composable
 fun HomeScreen(modifier: Modifier = Modifier) {
     val query = remember { mutableStateOf("") }
-
 
     Surface(
         modifier = modifier.fillMaxSize(),
@@ -76,6 +78,7 @@ fun HomeScreen(modifier: Modifier = Modifier) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .verticalScroll(rememberScrollState())
                 .padding(16.dp)
         ) {
             Row(
@@ -83,18 +86,19 @@ fun HomeScreen(modifier: Modifier = Modifier) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(modifier = Modifier.size(48.dp).clip(CircleShape)) {
+                Box(modifier = Modifier.size(40.dp).clip(CircleShape)) {
                     Image(
-                        painter = painterResource(id = R.drawable.profile), // your image here
+                        painter = painterResource(id = R.drawable.profile),
                         contentDescription = "Profile Image",
                         modifier = Modifier.fillMaxSize()
                     )
                 }
 
                 Box(modifier = Modifier.wrapContentSize()) {
-                    // Notification icon inside circle
                     Box(
-                        modifier = Modifier.size(48.dp).clip(CircleShape)
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
                             .background(color = colorResource(R.color.white)),
                         contentAlignment = Alignment.Center
                     ) {
@@ -105,20 +109,16 @@ fun HomeScreen(modifier: Modifier = Modifier) {
                         )
                     }
                 }
-
             }
 
             Spacer(modifier = Modifier.height(20.dp))
 
+            // Search field
             TextField(
                 value = query.value,
                 onValueChange = { query.value = it },
                 placeholder = {
-                    Text(
-                        "Search by doctor's name",
-                        color = Color.Gray,
-                        fontSize = 14.sp
-                    )
+                    Text("Search by doctor's name", color = Color.Gray, fontSize = 14.sp)
                 },
                 singleLine = true,
                 maxLines = 1,
@@ -129,7 +129,7 @@ fun HomeScreen(modifier: Modifier = Modifier) {
                         tint = Color.Gray
                     )
                 },
-                colors = TextFieldDefaults.colors().copy(
+                colors = TextFieldDefaults.colors(
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent,
                     disabledIndicatorColor = Color.Transparent,
@@ -138,33 +138,30 @@ fun HomeScreen(modifier: Modifier = Modifier) {
                     focusedContainerColor = colorResource(R.color.white)
                 ),
                 shape = RoundedCornerShape(24.dp),
-                keyboardOptions = KeyboardOptions(
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                     keyboardType = KeyboardType.Text,
                     imeAction = ImeAction.Done
                 ),
-                modifier = Modifier.fillMaxWidth().height(52.dp)
-
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
             )
+
             Spacer(modifier = Modifier.height(20.dp))
 
-            Column(modifier = Modifier.wrapContentSize()) {
-                Card(
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()) {
-                    Column(
-                        modifier = Modifier.padding( vertical = 15.dp) // Example inner padding
-                    ) {
-                        DateSelectorComponent()
-                        Spacer(modifier = Modifier.height(15.dp))
-                        DoctorCardComponent()
-
-                    }
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(vertical = 15.dp)) {
+                    DateSelectorComponent()
+                    Spacer(modifier = Modifier.height(15.dp))
+                    DoctorCardComponent()
                 }
-
             }
+
             Spacer(modifier = Modifier.height(20.dp))
             CategorySelectorComponent()
             Spacer(modifier = Modifier.height(30.dp))
@@ -174,35 +171,48 @@ fun HomeScreen(modifier: Modifier = Modifier) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(text = "Upcoming Schedule", fontWeight = FontWeight.Bold, color = Color.Black, fontSize = 16.sp)
-                Text(text = "See All", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = Color.Gray)
-                }
+                Text(
+                    text = "Upcoming Schedule",
+                    fontWeight = FontWeight.Bold,
+                    color = Color.Black,
+                    fontSize = 16.sp
+                )
+                Text(
+                    text = "See All",
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp,
+                    color = Color.Gray
+                )
+            }
 
             Spacer(modifier = Modifier.height(20.dp))
+
             AppointmentListVerticalScroll()
-
-
-
         }
     }
 }
 
 @Composable
 fun DateSelectorComponent() {
-
-    val mockDatesList = arrayListOf(
-        DateItem(1, "Sun", 15),
-        DateItem(2, "Mon", 16),
-        DateItem(3, "Tue", 17),
-        DateItem(4, "Wed", 18),
-        DateItem(5, "Thu", 19),
-        DateItem(6, "Fri", 20),
-        DateItem(7, "Sat", 21),
-    )
-
+    val mockDatesList = remember { mutableStateListOf<DateItem>() }
+    LaunchedEffect(Unit) {
+        mockDatesList.clear()
+        mockDatesList.addAll(
+            listOf(
+                DateItem(1, "Sun", 15),
+                DateItem(2, "Mon", 16),
+                DateItem(3, "Tue", 17),
+                DateItem(4, "Wed", 18),
+                DateItem(5, "Thu", 19),
+                DateItem(6, "Fri", 20),
+                DateItem(7, "Sat", 21),
+            )
+        )
+    }
     var selectedId by remember { mutableIntStateOf(4) }
 
-    Row(modifier = Modifier
+    Row(
+        modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp),
         horizontalArrangement = Arrangement.Center
@@ -211,11 +221,9 @@ fun DateSelectorComponent() {
             DateItemCard(
                 dateItem = dateItem,
                 isSelected = dateItem.id == selectedId,
-                onClick = {
-                    selectedId = dateItem.id
-                },
+                onClick = { selectedId = dateItem.id },
                 cardModifier = Modifier
-                    .weight(1f) // Gives equal space to each of the 7 cards
+                    .weight(1f)
                     .padding(horizontal = 4.dp)
             )
         }
@@ -229,63 +237,64 @@ fun DateItemCard(
     onClick: () -> Unit,
     cardModifier: Modifier = Modifier
 ) {
-    val dateCircleBackgroundColor = if (isSelected) Color.White else Color(0xFFE0E0E0) // White for selected, light grey for unselected
+    val dateCircleBackgroundColor = if (isSelected) Color.White else Color(0xFFE0E0E0)
     val backgroundColor = if (isSelected) Color(0xFFFFC107) else Color(0xFFF5F5F5)
     val dayColor = if (isSelected) Color.White else Color(0xFFB0B0B0)
     val dateColor = Color.Black
 
-    Column(modifier = cardModifier
+    Column(
+        modifier = cardModifier
             .height(75.dp)
             .background(backgroundColor, RoundedCornerShape(20.dp))
-            .clickable(onClick = onClick, indication = null, interactionSource = null)
+            .clickable(onClick = onClick)
             .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceAround
     ) {
         Text(text = dateItem.day, color = dayColor, fontSize = 14.sp)
         Spacer(modifier = Modifier.height(2.dp))
-
-        Box(modifier = Modifier
+        Box(
+            modifier = Modifier
                 .size(30.dp)
                 .background(dateCircleBackgroundColor, CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            Text(text = dateItem.date.toString(),
+            Text(
+                text = dateItem.date.toString(),
                 color = dateColor,
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp
             )
-
         }
-
     }
 }
 
-
 @Composable
 fun DoctorCardComponent() {
-    val doctors = listOf(
-        DoctorItem("Ralph Edward", "Dentist Specialist", 4.8, "R", Color(0xFFFAE4F6)),
-        DoctorItem("Bessie Cooper", "Surgery Specialist", 4.6, "B", Color(0xFFF0F0F0)),
-        DoctorItem("Annette Black", "Urology Specialist", 4.2, "A", Color(0xFFE4F6EB)),
-        DoctorItem("Black", "Urology Specialist", 4.2, "A", Color(0xFFFAE4F6)),
-    )
+    val doctors = remember { mutableStateListOf<DoctorItem>() }
+    LaunchedEffect(Unit) {
+        doctors.clear()
+        doctors.addAll(
+            listOf(
+                DoctorItem("Ralph Edward", "Dentist Specialist", 4.8, "R", Color(0xFFFAE4F6)),
+                DoctorItem("Bessie Cooper", "Surgery Specialist", 4.6, "B", Color(0xFFF0F0F0)),
+                DoctorItem("Annette Black", "Urology Specialist", 4.2, "A", Color(0xFFE4F6EB)),
+                DoctorItem("Black", "Urology Specialist", 4.2, "A", Color(0xFFFAE4F6)),
+            )
+        )
+    }
 
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val spacing = 8.dp
-        val outerPadding = 8.dp            // start + end padding for the LazyRow
-        val gapsBetween3 = (3 - 1) * spacing
-
+        val outerPadding = 8.dp
         val density = LocalDensity.current
 
-        // Compute card width in px and floor to avoid fractional pixels
         val cardWidth = remember(maxWidth) {
             with(density) {
                 val maxPx = maxWidth.toPx()
                 val totalPaddingPx = (outerPadding * 2).toPx()
-                val totalSpacingPx = gapsBetween3.toPx()
-                val singleCardPx = floor((maxPx - totalPaddingPx - totalSpacingPx) / 3f)
-                singleCardPx.toDp()
+                val totalSpacingPx = (2 * spacing).toPx()
+                floor((maxPx - totalPaddingPx - totalSpacingPx) / 3f).toDp()
             }
         }
 
@@ -327,7 +336,6 @@ fun DoctorCardComponent() {
                                     )
                                 }
                             }
-
                             Row(
                                 modifier = Modifier
                                     .background(Color.White, RoundedCornerShape(topStart = 8.dp, bottomStart = 8.dp))
@@ -369,24 +377,27 @@ fun DoctorCardComponent() {
     }
 }
 
-
 @Composable
 fun CategorySelectorComponent() {
+    val mockCategories = remember { mutableStateListOf<Category>() }
 
-    val mockCategories: ArrayList<Category> = ArrayList(
-        listOf(
-            Category(1, "Hospital", 0), // Replace 0 with R.drawable.hospital_icon
-            Category(2, "Consultant", 0), // Replace 0 with R.drawable.consultant_icon
-            Category(3, "Acupuncture", 0), // Replace 0 with R.drawable.acupuncture_icon
-            Category(4, "Pharmacy", 0), // Replace 0 with R.drawable.pharmacy_icon
+    LaunchedEffect(Unit) {
+        mockCategories.clear()
+        mockCategories.addAll(
+            listOf(
+                Category(1, "Hospital", R.drawable.hospital_icon),
+                Category(2, "Consultant", R.drawable.conversation),
+                Category(3, "Acupuncture", R.drawable.hospital_icon),
+                Category(4, "Pharmacy", R.drawable.conversation),
+            )
         )
-    )
+    }
+
     LazyRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         items(mockCategories, key = { it.id }) { category ->
-            // Category Pill (Inline Implementation)
             Row(
                 modifier = Modifier
                     .background(Color.White, RoundedCornerShape(25.dp))
@@ -394,7 +405,6 @@ fun CategorySelectorComponent() {
                     .padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Icon Circle (Now contains the Image)
                 Box(
                     modifier = Modifier
                         .size(35.dp)
@@ -402,23 +412,15 @@ fun CategorySelectorComponent() {
                         .padding(4.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    // ⭐️ Use Image and painterResource here
-                    // NOTE: You must provide a valid R.drawable.* ID in your actual code
                     if (category.imageResId != 0) {
                         Image(
                             painter = painterResource(id = category.imageResId),
                             contentDescription = category.name,
                             modifier = Modifier.size(20.dp)
                         )
-                    } else {
-                        // Fallback for preview/invalid resource ID
-                        Box(modifier = Modifier.size(20.dp).background(Color.Transparent))
                     }
                 }
-
                 Spacer(modifier = Modifier.width(8.dp))
-
-                // Category Text
                 Text(
                     text = category.name,
                     color = Color.Black,
@@ -432,19 +434,22 @@ fun CategorySelectorComponent() {
 
 @Composable
 fun AppointmentListVerticalScroll() {
+    val mockAppointments = remember { mutableStateListOf<AppointmentDetails>() }
 
-    val mockAppointments: ArrayList<AppointmentDetails> = ArrayList(
-        listOf(
-            AppointmentDetails(1, "Dr. Lailas Russell", "Dermatologist Specialist", "20 September - 12:30 - 1:30 PM"),
-            AppointmentDetails(2, "Dr. Emma Johnson", "Cardiologist Specialist", "21 September - 02:00 - 3:00 PM"),
+    LaunchedEffect(Unit) {
+        mockAppointments.clear()
+        mockAppointments.addAll(
+            listOf(AppointmentDetails(id = 1, doctorName = "Dr. Lailas Russell", specialty = "Dermatologist Specialist", dateTime = "20 September - 12:30 - 1:30 PM", imageResId = R.drawable.profile),
+                AppointmentDetails(id = 2, doctorName = "Dr. Emma Johnson", specialty = "Cardiologist Specialist", dateTime = "21 September - 02:00 - 3:00 PM", imageResId = R.drawable.profile)
+            )
         )
-    )
+    }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+    Column(
+        modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        items(mockAppointments, key = { it.id }) { details ->
+        mockAppointments.forEach { details ->
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
@@ -462,34 +467,45 @@ fun AppointmentListVerticalScroll() {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Surface(
-                                modifier = Modifier.size(55.dp).clip(CircleShape),
-                                color = Color.LightGray
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                }
+                            Box(contentAlignment = Alignment.Center) {
+                                Image(
+                                    painter = painterResource(id = details.imageResId),
+                                    contentDescription = "Profile",
+                                    modifier = Modifier
+                                        .size(45.dp)
+                                        .clip(CircleShape)
+                                )
                             }
                             Spacer(modifier = Modifier.width(12.dp))
-
                             Column {
-                                Text(text = details.doctorName, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, color = Color.Black)
-                                Text(text = details.specialty, fontSize = 12.sp, maxLines = 1, color = Color.Gray)
+                                Text(
+                                    text = details.doctorName,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp,
+                                    maxLines = 1,
+                                    color = Color.Black
+                                )
+                                Text(
+                                    text = details.specialty,
+                                    fontSize = 12.sp,
+                                    maxLines = 1,
+                                    color = Color.Gray
+                                )
                             }
                         }
 
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-
-                                Image(
-                                    painter = painterResource(id = R.drawable.chat_icon),
-                                    contentDescription = "Doctor Image",
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.wrapContentSize().size(30.dp)
-                                )
+                            Image(
+                                painter = painterResource(id = R.drawable.chat_icon),
+                                contentDescription = "Chat",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.size(30.dp)
+                            )
                             Image(
                                 painter = painterResource(id = R.drawable.telephone_call),
-                                contentDescription = "Doctor Image",
+                                contentDescription = "Call",
                                 contentScale = ContentScale.Crop,
-                                modifier = Modifier.wrapContentSize().size(30.dp)
+                                modifier = Modifier.size(30.dp)
                             )
                         }
                     }
@@ -516,10 +532,8 @@ fun AppointmentListVerticalScroll() {
     }
 }
 
-
 @Preview
 @Composable
 fun HomeScreenPreview() {
     HomeScreen()
 }
-

@@ -6,6 +6,6 @@ data class DoctorItem(
     val name: String,
     val specialty: String,
     val rating: Double,
-    val imagePlaceholderText: String, // Placeholder for image
+    val imagePlaceholderText: String,
     val backgroundColor: Color
 )

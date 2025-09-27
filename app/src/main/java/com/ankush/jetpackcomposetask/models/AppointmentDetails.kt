@@ -5,5 +5,5 @@ data class AppointmentDetails(
     val doctorName: String,
     val specialty: String,
     val dateTime: String,
-    val imageResId: Int = 0 // Placeholder for doctor's image
+    val imageResId: Int = 0
 )
